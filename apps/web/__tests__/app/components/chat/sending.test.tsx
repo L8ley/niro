@@ -388,14 +388,19 @@ it("greets on the home page until the first message is sent", async () => {
     screen.getByRole("heading", { level: 1, name: "How can Niro help?" })
   ).toBeTruthy()
 
+  const draft = messageBox()
+  const action = screen.getByRole("button", { name: "Send message" })
   await send("Hello there")
 
+  expect(messageBox()).toBe(draft)
+  expect(screen.getByRole("button", { name: "Stop" })).toBe(action)
   const [{ id }] = mocks.createNewChat.mock.calls[0]
   expect(window.location.pathname).toBe(`/c/${id}`)
   expect(await conversation().findByText("Hello there")).toBeTruthy()
   await server.start("a1")
   await server.say("Hi!")
   await server.finish()
+  expect(screen.getByRole("button", { name: "Send message" })).toBe(action)
 })
 
 it("fills the message box from a link and cleans the address", async () => {

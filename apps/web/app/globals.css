@@ -1,4 +1,4 @@
-@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
 
 @import "tailwindcss";
 @source "../../../node_modules/streamdown/dist/*.js";
@@ -187,6 +187,25 @@ code {
     color: transparent;
     filter: var(--niro-shadow);
     animation: gradient-shift 6s ease-in-out infinite;
+  }
+}
+
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-press {
+    transition-property: scale, color, background-color, box-shadow, opacity;
+    transition-duration:
+      100ms, var(--motion-quick), var(--motion-quick), var(--motion-quick),
+      var(--motion-quick);
+  }
+
+  .icon-press:active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+    scale: 0.96;
   }
 }
 

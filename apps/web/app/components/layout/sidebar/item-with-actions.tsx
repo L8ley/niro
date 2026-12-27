@@ -80,7 +80,7 @@ export function ItemWithActions({
             ref={actionsRef}
             aria-label={`Actions for ${name}`}
             className={cn(
-              "text-primary hover:bg-secondary absolute flex size-7 items-center justify-center rounded-md transition duration-150",
+              "icon-press text-primary hover:bg-secondary absolute flex size-7 items-center justify-center rounded-md transition duration-150",
               "md:opacity-0 md:group-hover/item:opacity-100 md:group-has-focus-visible/item:opacity-100 md:data-open:opacity-100 [@media(hover:none)]:opacity-100",
               LAYOUTS[layout].actions
             )}

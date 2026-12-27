@@ -3,6 +3,7 @@
 import { ChatInput } from "@/app/components/chat-input/chat-input"
 import { Conversation } from "@/app/components/chat/conversation"
 import { useChatSession } from "@/app/components/chat/use-chat-session"
+import { useIntroFade } from "@/app/components/chat/use-intro-fade"
 import { ProjectChatItem } from "@/app/components/layout/sidebar/project-chat-item"
 import { useChats } from "@/lib/chat-store/chats/provider"
 import { createClient } from "@/lib/supabase/client"
@@ -15,11 +16,6 @@ import { AnimatePresence, m } from "motion/react"
 import { ProjectContextDialog } from "./project-context-dialog"
 
 const EMPTY_MESSAGES: UIMessage[] = []
-const FADE = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-}
 
 type Project = Tables<"projects">
 
@@ -50,6 +46,7 @@ export function ProjectView({ projectId, initialProject }: ProjectViewProps) {
     initialMessages: EMPTY_MESSAGES,
     projectId,
   })
+  const introFade = useIntroFade()
   const showOnboarding = !lifecycle.chatId
 
   return (
@@ -64,7 +61,7 @@ export function ProjectView({ projectId, initialProject }: ProjectViewProps) {
       <AnimatePresence initial={false} mode="popLayout">
         {showOnboarding && (
           <m.div
-            {...FADE}
+            {...introFade}
             className="mt-auto flex w-full max-w-3xl shrink-0 flex-col items-center gap-3 px-4 pb-6"
           >
             <div className="flex max-w-full items-center gap-2">
@@ -82,14 +79,16 @@ export function ProjectView({ projectId, initialProject }: ProjectViewProps) {
       </AnimatePresence>
       {!showOnboarding && <Conversation {...conversation} />}
 
-      <div className="relative z-40 w-full max-w-3xl shrink-0 pb-3 sm:pb-4">
-        <ChatInput {...composer} />
-      </div>
+      <ChatInput
+        {...composer}
+        isStarting={showOnboarding}
+        className="z-40 pb-3 sm:pb-4"
+      />
 
       <AnimatePresence initial={false} mode="popLayout">
         {showOnboarding && (
           <m.section
-            {...FADE}
+            {...introFade}
             className="mb-auto w-full max-w-3xl shrink-0 px-4 pt-6 pb-20"
           >
             <h2 className="text-muted-foreground mb-3 text-sm font-medium">

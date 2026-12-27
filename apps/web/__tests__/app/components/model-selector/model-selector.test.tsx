@@ -5,7 +5,6 @@ import { ModelDetails } from "@/app/components/model-selector/model-details"
 import { TanstackQueryProvider } from "@/lib/tanstack-query/tanstack-query-provider"
 import type { ModelConfig } from "@niro/shared/models/types"
 import {
-  act,
   fireEvent,
   render as renderComponent,
   screen,
@@ -362,23 +361,19 @@ describe("model selector", () => {
     expect(picker).toBeDefined()
     if (!picker)
       throw new Error("Model selector is missing from the agent snapshot")
-    await act(async () => {
-      const result = await agent.act({
-        steps: [{ ref: picker.ref, action: "setOpen", args: [true] }],
-      })
-      expect(result.ok, result.error?.message).toBe(true)
+    const opened = await agent.act({
+      steps: [{ ref: picker.ref, action: "setOpen", args: [true] }],
     })
+    expect(opened.ok, opened.error?.message).toBe(true)
     const result = await agent.query({
       within: picker.ref,
       text: "Other model",
     })
     expect(Array.isArray(result)).toBe(true)
-    await act(async () => {
-      const changed = await agent.act({
-        steps: [{ ref: picker.ref, action: "setValue", args: ["Other model"] }],
-      })
-      expect(changed.ok, changed.error?.message).toBe(true)
+    const changed = await agent.act({
+      steps: [{ ref: picker.ref, action: "setValue", args: ["Other model"] }],
     })
+    expect(changed.ok, changed.error?.message).toBe(true)
     expect(screen.getByLabelText("Selected model").textContent).toBe("other")
   })
 })

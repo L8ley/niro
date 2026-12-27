@@ -48,7 +48,7 @@ type ButtonToolsProps = {
 const toolRowClassName =
   "flex min-h-11 items-center justify-between gap-3 rounded-lg px-2.5 py-1.5"
 const toolSwitchRowClassName =
-  "hover:bg-accent/70 focus-within:bg-accent/70 cursor-pointer transition-colors duration-150 motion-reduce:transition-none"
+  "hover:bg-accent/70 focus-within:bg-accent/70 cursor-pointer transition-colors duration-(--motion-quick) motion-reduce:transition-none"
 
 export function ButtonTools({
   enableSearch,
@@ -88,6 +88,8 @@ export function ButtonTools({
     features.connectors.length > 0
   if (!hasTools) return null
 
+  const canSearch = isAuthenticated && features.hasWebSearch
+  const searchState = enableSearch ? "Web search on" : "Web search off"
   const trigger = (
     <Tooltip>
       <TooltipTrigger
@@ -96,9 +98,20 @@ export function ButtonTools({
             render={
               <RoundButton
                 aria-label="Tools"
-                className="data-open:bg-accent dark:data-open:bg-accent"
+                aria-description={canSearch ? searchState : undefined}
+                className="data-open:bg-accent dark:data-open:bg-accent relative"
               >
                 <SlidersHorizontal aria-hidden />
+                {canSearch && (
+                  <GlobeIcon
+                    aria-hidden
+                    weight="bold"
+                    className={cn(
+                      "bg-popover ring-popover absolute -top-0.5 -right-0.5 size-3.5 rounded-full ring-2 motion-safe:transition-[scale,opacity] motion-safe:duration-(--motion-quick) motion-safe:ease-out",
+                      !enableSearch && "scale-75 opacity-0"
+                    )}
+                  />
+                )}
               </RoundButton>
             }
           />
@@ -190,8 +203,19 @@ export function ButtonTools({
                 className={cn(toolRowClassName, toolSwitchRowClassName)}
               >
                 <span className="flex items-center gap-3">
-                  <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                    <tool.icon aria-hidden className="size-5" />
+                  <span
+                    className={cn(
+                      "bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg motion-safe:transition-colors",
+                      tool.checked ? "text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    <tool.icon
+                      aria-hidden
+                      className={cn(
+                        "size-5 motion-safe:transition-transform",
+                        !tool.checked && "scale-90"
+                      )}
+                    />
                   </span>
                   <span>
                     <span className="block text-sm font-medium">
@@ -280,6 +304,7 @@ export function ButtonTools({
                   const isConnected = connections?.some(
                     (connection) => connection.toolkit === toolkit
                   )
+                  const isDisabled = disabled.includes(toolkit)
                   const isConnecting = connecting === toolkit
                   const Row = isConnected ? "label" : "div"
 
@@ -293,14 +318,22 @@ export function ButtonTools({
                       >
                         <span className="flex items-center gap-3 text-sm">
                           <span className="flex size-8 shrink-0 items-center justify-center">
-                            <Icon aria-hidden className="size-4" />
+                            <Icon
+                              aria-hidden
+                              className={cn(
+                                "size-4 motion-safe:transition-[scale,opacity]",
+                                isConnected &&
+                                  isDisabled &&
+                                  "scale-90 opacity-55"
+                              )}
+                            />
                           </span>
                           {name}
                         </span>
                         {isConnected ? (
                           <Switch
                             aria-label={name}
-                            checked={!disabled.includes(toolkit)}
+                            checked={!isDisabled}
                             onCheckedChange={(checked) =>
                               toggleConnector(toolkit, checked)
                             }

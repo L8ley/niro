@@ -2,6 +2,7 @@ import "@/__tests__/ui-sdk-setup"
 import { ProjectChatItem } from "@/app/components/layout/sidebar/project-chat-item"
 import { SidebarItem } from "@/app/components/layout/sidebar/sidebar-item"
 import type { Chat } from "@/lib/chat-store/types"
+import { NEW_CHAT_TITLE } from "@/lib/config"
 import { toast } from "@/lib/toast"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -57,6 +58,18 @@ describe.each([
   { name: "sidebar row", View: SidebarItem },
   { name: "project card", View: ProjectChatItem },
 ])("chat rename in the $name", ({ View }) => {
+  it("keeps the link focused and exposes only its generated title", () => {
+    const { rerender } = render(
+      <View chat={{ ...chat, title: NEW_CHAT_TITLE }} currentChatId={chat.id} />
+    )
+    const link = screen.getByRole("link", { name: /^New Chat/ })
+    link.focus()
+    rerender(<View chat={chat} currentChatId={chat.id} />)
+    expect(screen.getByRole("link", { name: /^Original title/ })).toBe(link)
+    expect(document.activeElement).toBe(link)
+    expect(screen.queryByRole("link", { name: /New Chat/ })).toBeNull()
+  })
+
   it("selects the current title, saves on Enter, and contains editing events", async () => {
     const onClick = vi.fn()
     const onKeyDown = vi.fn()

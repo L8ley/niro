@@ -1,6 +1,6 @@
 import "@/__tests__/ui-sdk-setup"
 import { FeedbackWidget } from "@/app/components/chat/feedback-widget"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createAgent } from "@ui-sdk/react/agent"
 import { domAnimation, LazyMotion } from "motion/react"
 import { afterEach, describe, expect, it } from "vitest"
@@ -34,18 +34,16 @@ describe("FeedbackWidget", () => {
       expect(entry.label, `${entry.component} has no name`).toBeTruthy()
     expect(components.map((entry) => entry.label)).toContain("Feedback message")
 
-    await act(async () => {
-      const result = await agent.act({
-        steps: [
-          {
-            ref: "Feedback message",
-            action: "setValue",
-            args: ["Make the model picker easier to search."],
-          },
-        ],
-      })
-      expect(result.ok, result.error?.message).toBe(true)
+    const result = await agent.act({
+      steps: [
+        {
+          ref: "Feedback message",
+          action: "setValue",
+          args: ["Make the model picker easier to search."],
+        },
+      ],
     })
+    expect(result.ok, result.error?.message).toBe(true)
     expect(
       screen.getByRole<HTMLTextAreaElement>("textbox", {
         name: "Feedback message",

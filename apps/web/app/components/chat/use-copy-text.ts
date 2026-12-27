@@ -1,7 +1,7 @@
 import { toast } from "@/lib/toast"
 import { useEffect, useState } from "react"
 
-const COPIED_SHOWN_MS = 500
+const COPIED_SHOWN_MS = 1_000
 
 type CopyText = {
   copied: boolean

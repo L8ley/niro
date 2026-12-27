@@ -189,16 +189,21 @@ it("lists abilities instead of details when they don't fit beside the list", asy
   expect(screen.queryByRole("heading")).toBeNull()
 })
 
-it("forgets the highlighted model once a search removes it", async () => {
+it("clears stale details and follows the first match when results return", async () => {
   renderPicker()
   pressShortcut()
   await screen.findByRole("heading", { name: "Free model" })
   const search = screen.getByRole("combobox", { name: "Search models" })
+  fireEvent.keyDown(search, { key: "ArrowDown" })
+  await screen.findByRole("heading", { name: "Other model" })
   fireEvent.input(search, { target: { value: "nothing" } })
   await screen.findByText("No models found")
-  fireEvent.input(search, { target: { value: "" } })
-  await screen.findByRole("option", { name: "Free model" })
   expect(screen.queryByRole("heading")).toBeNull()
+  fireEvent.input(search, { target: { value: "" } })
+  const first = await screen.findByRole("option", { name: "Free model" })
+  await screen.findByRole("heading", { name: "Free model" })
+  expect(search.getAttribute("aria-activedescendant")).toBe(first.id)
+  expect(selectModel).not.toHaveBeenCalled()
 })
 
 it("returns focus to the picker after the access dialog", async () => {

@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button"
 import { TooltipContent } from "@/components/ui/tooltip"
 import { APP_NAME } from "@/lib/config"
 import { useModelCatalog } from "@/lib/model-store/provider"
+import { cn } from "@/lib/utils"
 import type { ModelConfig } from "@niro/shared/models/types"
 import { ArrowUp, Stop } from "@phosphor-icons/react"
 import { createFileInputController } from "@ui-sdk/react/file-input"
 import { Textarea } from "@ui-sdk/react/textarea"
 import { Tooltip, TooltipTrigger } from "@ui-sdk/react/tooltip"
 import type { ChatStatus } from "ai"
+import { AnimatePresence, m } from "motion/react"
 import {
   useEffect,
   useRef,
@@ -26,7 +28,14 @@ import { ButtonTools } from "./button-tools"
 import { ButtonVoiceInput } from "./button-voice-input"
 import { Suggestions } from "./suggestions"
 
+const FIRST_MESSAGE_TRANSITION = {
+  duration: 0.32,
+  ease: [0.22, 1, 0.36, 1],
+} as const
+
 type ChatInputProps = {
+  className?: string
+  isStarting?: boolean
   value: string
   onValueChange: (value: string) => void
   onSend: () => void
@@ -52,6 +61,8 @@ type ChatInputProps = {
 }
 
 export function ChatInput({
+  className,
+  isStarting = false,
   value,
   onValueChange,
   onSend,
@@ -150,7 +161,12 @@ export function ChatInput({
   }
 
   return (
-    <>
+    <m.div
+      layout="position"
+      layoutDependency={isStarting}
+      transition={isGenerating ? FIRST_MESSAGE_TRANSITION : { duration: 0 }}
+      className={cn("relative w-full max-w-3xl shrink-0", className)}
+    >
       <div className="relative z-10 px-2">
         {recovery && (
           <SendRecovery
@@ -270,13 +286,18 @@ export function ChatInput({
                     disabled={!isGenerating && !canSend}
                     focusableWhenDisabled
                     onClick={isGenerating ? stop : send}
-                    className="rounded-full transition-all duration-300 ease-out"
+                    data-generating={isGenerating || undefined}
+                    className="group/send relative rounded-full transition-[background-color,opacity] duration-(--motion-quick) motion-reduce:transition-none"
                   >
-                    {isGenerating ? (
-                      <Stop aria-hidden weight="fill" />
-                    ) : (
-                      <ArrowUp aria-hidden />
-                    )}
+                    <ArrowUp
+                      aria-hidden
+                      className="absolute transition-[scale,opacity] duration-(--motion-quick) ease-out group-data-generating/send:scale-75 group-data-generating/send:opacity-0 motion-reduce:transition-none"
+                    />
+                    <Stop
+                      aria-hidden
+                      weight="fill"
+                      className="absolute scale-75 opacity-0 transition-[scale,opacity] duration-(--motion-quick) ease-out group-data-generating/send:scale-100 group-data-generating/send:opacity-100 motion-reduce:transition-none"
+                    />
                   </Button>
                 }
               />
@@ -285,10 +306,12 @@ export function ChatInput({
           </div>
         </div>
       </div>
-      {hasSuggestions && files.length === 0 && (
-        <Suggestions onSelect={addSuggestion} />
-      )}
-    </>
+      <AnimatePresence initial={false} mode="popLayout">
+        {hasSuggestions && files.length === 0 && (
+          <Suggestions key="suggestions" onSelect={addSuggestion} />
+        )}
+      </AnimatePresence>
+    </m.div>
   )
 }
 

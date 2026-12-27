@@ -1,3 +1,4 @@
+import { ChatTitle } from "@/app/components/chat/chat-title"
 import { formatDate } from "@/app/components/history/utils"
 import type { Chat } from "@/lib/chat-store/types"
 import Link from "next/link"
@@ -21,7 +22,9 @@ export function ProjectChatItem({ chat }: { chat: Chat }): React.JSX.Element {
       )}
     >
       <Link href={`/c/${chat.id}`} prefetch className="block rounded-lg p-3">
-        <h3 className="truncate pr-9 font-medium">{title}</h3>
+        <h3 className="truncate pr-9 font-medium">
+          <ChatTitle title={title} />
+        </h3>
         {lastActiveAt && (
           <p className="text-muted-foreground mt-1 text-sm">
             {formatDate(lastActiveAt)}

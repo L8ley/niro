@@ -1,3 +1,4 @@
+import { ChatTitle } from "@/app/components/chat/chat-title"
 import type { Chat } from "@/lib/chat-store/types"
 import { memo } from "react"
 import { ChatTitleEditor } from "./chat-title-editor"
@@ -39,7 +40,9 @@ const ChatRow = memo(function ChatRow({
         <DialogDeleteChat chatId={chat.id} title={title} {...dialog} />
       )}
     >
-      <RowLink href={`/c/${chat.id}`} name={title} isCurrent={isCurrent} />
+      <RowLink href={`/c/${chat.id}`} name={title} isCurrent={isCurrent}>
+        <ChatTitle title={title} />
+      </RowLink>
     </ItemWithActions>
   )
 })

@@ -85,7 +85,7 @@ export const AnimatedThemeToggler = ({
         aria-label="Toggle theme"
         suppressHydrationWarning
         className={cn(
-          "bg-background hover:bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors",
+          "icon-press bg-background hover:bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors",
           className
         )}
         {...props}
@@ -100,7 +100,7 @@ export const AnimatedThemeToggler = ({
       ref={buttonRef}
       onClick={toggleTheme}
       className={cn(
-        "bg-background hover:bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors",
+        "icon-press bg-background hover:bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full transition-colors",
         className
       )}
       {...props}

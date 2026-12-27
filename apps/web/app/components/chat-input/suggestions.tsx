@@ -9,7 +9,7 @@ import {
   useIsPresent,
   useReducedMotion,
 } from "motion/react"
-import { useCallback, useState, type ComponentProps } from "react"
+import { useCallback, useState, type ComponentProps, type Ref } from "react"
 
 type Topic = (typeof SUGGESTIONS)[number]
 
@@ -21,9 +21,16 @@ const BELOW = { opacity: 0, y: 8, filter: "blur(4px)" }
 const IN_PLACE = { opacity: 1, y: 0, filter: "blur(0px)" }
 const ABOVE = { opacity: 0, y: -8, filter: "blur(4px)" }
 
-type SuggestionsProps = { onSelect: (prompt: string) => void }
+type SuggestionsProps = {
+  onSelect: (prompt: string) => void
+  ref?: Ref<HTMLDivElement>
+}
 
-export function Suggestions({ onSelect }: SuggestionsProps): React.JSX.Element {
+export function Suggestions({
+  onSelect,
+  ref,
+}: SuggestionsProps): React.JSX.Element {
+  const isPresent = useIsPresent()
   const [topic, setTopic] = useState<Topic>()
   const [height, setHeight] = useState<number>()
   const shouldReduceMotion = useReducedMotion()
@@ -37,6 +44,9 @@ export function Suggestions({ onSelect }: SuggestionsProps): React.JSX.Element {
   return (
     <MotionConfig skipAnimations={shouldReduceMotion ?? false}>
       <m.div
+        ref={ref}
+        inert={!isPresent}
+        exit={{ opacity: 0, transition: { duration: 0.12 } }}
         className="overflow-hidden"
         initial={false}
         animate={{ height: height ?? "auto" }}

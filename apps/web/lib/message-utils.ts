@@ -2,6 +2,7 @@ import {
   dailyLimitNoticeSchema,
   type DailyLimitNotice,
 } from "@/lib/daily-usage"
+import { getSources } from "@/lib/get-sources"
 import { type Attachment } from "@niro/shared/uploads"
 import {
   isFileUIPart,
@@ -51,18 +52,27 @@ export function isSourcePart(part: UIMessage["parts"][number]): boolean {
 }
 
 export function hasRenderableAssistantOutput(
-  message: UIMessage | undefined
+  message: UIMessage,
+  showToolInvocations: boolean
 ): boolean {
-  return Boolean(
-    message?.role === "assistant" &&
-    message.parts.some(
-      (part) =>
-        isStaticToolUIPart(part) ||
-        isSourcePart(part) ||
-        ((isTextUIPart(part) || isReasoningUIPart(part)) &&
-          part.text.trim().length > 0)
-    )
-  )
+  if (message.role !== "assistant") return false
+  return message.parts.some((part) => {
+    if (isTextUIPart(part) || isReasoningUIPart(part)) {
+      return part.text.trim().length > 0
+    }
+    if (part.type === "tool-generateImage") {
+      return Boolean(
+        getPendingImageGeneration([part]) ||
+        getGeneratedImagesFromParts([part]).length ||
+        getImageGenerationLimit([part])
+      )
+    }
+    if (isStaticToolUIPart(part) && showToolInvocations) return true
+    if (isSourcePart(part) || isStaticToolUIPart(part)) {
+      return getSources([part]).length > 0
+    }
+    return false
+  })
 }
 
 export type GeneratedImage = {

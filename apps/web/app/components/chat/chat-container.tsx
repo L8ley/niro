@@ -11,6 +11,7 @@ import { redirect } from "next/navigation"
 import { useState } from "react"
 import { Conversation } from "./conversation"
 import { useChatSession } from "./use-chat-session"
+import { useIntroFade } from "./use-intro-fade"
 
 const DialogAuth = dynamic(
   () => import("./dialog-auth").then((module) => module.DialogAuth),
@@ -26,6 +27,7 @@ export function ChatContainer({
 }: {
   initialMessages: UIMessage[]
 }): React.JSX.Element {
+  const greetingFade = useIntroFade(0.14)
   const { user } = useUser()
   const [isSignInOpen, setIsSignInOpen] = useState(false)
   const { conversation, composer, lifecycle } = useChatSession({
@@ -61,9 +63,7 @@ export function ChatContainer({
           <m.h1
             key="greeting"
             className="mb-2 w-full self-end px-4 text-center text-3xl font-medium tracking-tight"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            {...greetingFade}
           >
             How can <span className="text-niro-glass">{APP_NAME}</span> help?
           </m.h1>
@@ -71,16 +71,15 @@ export function ChatContainer({
           <Conversation key="conversation" {...conversation} />
         )}
       </AnimatePresence>
-      <div
-        className={cn(
-          "relative w-full max-w-3xl shrink-0",
+      <ChatInput
+        {...composer}
+        isStarting={isStarting}
+        className={
           isStarting
             ? "row-span-2 grid grid-cols-1 grid-rows-subgrid items-start"
             : "pb-3 sm:pb-4"
-        )}
-      >
-        <ChatInput {...composer} />
-      </div>
+        }
+      />
       {user ? (
         <FeedbackWidget authUserId={user.id} />
       ) : (

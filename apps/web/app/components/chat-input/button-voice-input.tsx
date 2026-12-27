@@ -8,8 +8,10 @@ import { CircleNotch, Microphone, Stop } from "@phosphor-icons/react"
 import { Popover, PopoverTrigger } from "@ui-sdk/react/popover"
 import { toast } from "@ui-sdk/react/toast"
 import { Tooltip, TooltipTrigger } from "@ui-sdk/react/tooltip"
+import { useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 import { PopoverContentAuth } from "./popover-content-auth"
+import { RecordingWaveform } from "./recording-waveform"
 import { RoundButton } from "./round-button"
 
 type ButtonVoiceInputProps = {
@@ -18,7 +20,9 @@ type ButtonVoiceInputProps = {
   disabled?: boolean
 }
 
-type RecordingState = "idle" | "recording" | "transcribing"
+type RecordingState =
+  | { status: "idle" | "transcribing" }
+  | { status: "recording"; stream: MediaStream }
 
 const AUDIO_TYPES = ["audio/webm", "audio/mp4"]
 // Plenty for speech, and a quarter of what browsers use by default.
@@ -43,14 +47,18 @@ const BUTTON_CONTENT = {
       />
     ),
   },
-} satisfies Record<RecordingState, { label: string; icon: React.ReactNode }>
+} satisfies Record<
+  RecordingState["status"],
+  { label: string; icon: React.ReactNode }
+>
 
 export function ButtonVoiceInput({
   onTranscription,
   isUserAuthenticated,
   disabled,
 }: ButtonVoiceInputProps) {
-  const [recordingState, setRecordingState] = useState<RecordingState>("idle")
+  const [recording, setRecording] = useState<RecordingState>({ status: "idle" })
+  const shouldReduceMotion = useReducedMotion()
   const permission = useRef<"pending" | "cancelled" | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const transcriptionRequest = useRef<AbortController | null>(null)
@@ -65,7 +73,7 @@ export function ButtonVoiceInput({
   }, [disabled])
 
   useEffect(() => {
-    if (!isUserAuthenticated) setRecordingState("idle")
+    if (!isUserAuthenticated) setRecording({ status: "idle" })
     return () => {
       if (permission.current) permission.current = "cancelled"
       transcriptionRequest.current?.abort()
@@ -79,14 +87,14 @@ export function ButtonVoiceInput({
     }
   }, [isUserAuthenticated])
 
-  async function transcribe(recording: File) {
+  async function transcribe(audio: File) {
     const request = new AbortController()
     transcriptionRequest.current = request
-    setRecordingState("transcribing")
+    setRecording({ status: "transcribing" })
 
     try {
       const formData = new FormData()
-      formData.append("audio", recording)
+      formData.append("audio", audio)
 
       const response = await fetch("/api/transcribe", {
         method: "POST",
@@ -112,18 +120,18 @@ export function ButtonVoiceInput({
         duration: Infinity,
         action: {
           label: "Try again",
-          onAction: () => void transcribe(recording),
+          onAction: () => void transcribe(audio),
         },
         cancel: { label: "Discard" },
       })
     } finally {
-      setRecordingState("idle")
+      setRecording({ status: "idle" })
     }
   }
 
   async function handleClick() {
     if (permission.current) return
-    if (recordingState === "recording") {
+    if (recording.status === "recording") {
       mediaRecorderRef.current?.stop()
       return
     }
@@ -180,7 +188,7 @@ export function ButtonVoiceInput({
         recorder.stream.getTracks().forEach((track) => track.stop())
         mediaRecorderRef.current = null
         if (!size) {
-          setRecordingState("idle")
+          setRecording({ status: "idle" })
           return
         }
         const extension = mimeType === "audio/mp4" ? "mp4" : "webm"
@@ -189,12 +197,12 @@ export function ButtonVoiceInput({
         )
       }
       recorder.start(1000)
-      setRecordingState("recording")
+      setRecording({ status: "recording", stream })
     } catch {
       stream?.getTracks().forEach((track) => track.stop())
       if (permission.current !== "pending") return
       mediaRecorderRef.current = null
-      setRecordingState("idle")
+      setRecording({ status: "idle" })
       toast.error("Could not access microphone. Please check permissions.")
     } finally {
       permission.current = null
@@ -223,7 +231,7 @@ export function ButtonVoiceInput({
     )
   }
 
-  const { label, icon } = BUTTON_CONTENT[recordingState]
+  const { label, icon } = BUTTON_CONTENT[recording.status]
 
   return (
     <Tooltip>
@@ -231,15 +239,23 @@ export function ButtonVoiceInput({
         render={
           <RoundButton
             aria-label={label}
-            aria-pressed={recordingState === "recording"}
+            aria-pressed={recording.status === "recording"}
             disabled={
-              recordingState === "transcribing" ||
-              (disabled && recordingState === "idle")
+              recording.status === "transcribing" ||
+              (disabled && recording.status === "idle")
             }
             focusableWhenDisabled
             onClick={handleClick}
-            className="aria-pressed:border-destructive/30 aria-pressed:bg-destructive/10 aria-pressed:text-destructive dark:aria-pressed:border-destructive/30 dark:aria-pressed:bg-destructive/25"
+            className="aria-pressed:border-destructive/30 aria-pressed:bg-destructive/10 aria-pressed:text-destructive dark:aria-pressed:border-destructive/30 dark:aria-pressed:bg-destructive/25 w-auto gap-0 px-[9px]"
           >
+            <span
+              aria-hidden
+              className="w-0 overflow-hidden has-[>span]:w-12 motion-safe:transition-[width] motion-safe:duration-(--motion-standard) motion-safe:ease-out"
+            >
+              {recording.status === "recording" && !shouldReduceMotion && (
+                <RecordingWaveform stream={recording.stream} />
+              )}
+            </span>
             {icon}
           </RoundButton>
         }

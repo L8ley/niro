@@ -4,7 +4,7 @@ import { ButtonTools } from "@/app/components/chat-input/button-tools"
 import { getDisabledConnectors } from "@/lib/connectors/client"
 import { getImageGenEnabled } from "@/lib/tools/image-generation-client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createAgent } from "@ui-sdk/react/agent"
 import { JSDOM } from "jsdom"
 import { useState } from "react"
@@ -118,12 +118,10 @@ it("exposes named switches and applies chat and stored preferences through them"
   if (!popover)
     throw new Error("Tools popover is missing from the agent snapshot")
 
-  await act(async () => {
-    const result = await agent.act({
-      steps: [{ ref: popover.ref, action: "setOpen", args: [true] }],
-    })
-    expect(result.ok, result.error?.message).toBe(true)
+  const opened = await agent.act({
+    steps: [{ ref: popover.ref, action: "setOpen", args: [true] }],
   })
+  expect(opened.ok, opened.error?.message).toBe(true)
   expect(screen.getByRole("dialog", { name: "Tools" })).toBeTruthy()
   await screen.findByRole("switch", { name: "Gmail", checked: true })
   expect(
@@ -138,16 +136,14 @@ it("exposes named switches and applies chat and stored preferences through them"
     .map((entry) => entry.label)
   expect(labels).toEqual(expect.arrayContaining(toolNames))
 
-  await act(async () => {
-    const result = await agent.act({
-      steps: toolNames.map((ref) => ({
-        ref,
-        action: "setChecked",
-        args: [false],
-      })),
-    })
-    expect(result.ok, result.error?.message).toBe(true)
+  const result = await agent.act({
+    steps: toolNames.map((ref) => ({
+      ref,
+      action: "setChecked",
+      args: [false],
+    })),
   })
+  expect(result.ok, result.error?.message).toBe(true)
   for (const name of toolNames) {
     expect(screen.getByRole("switch", { name, checked: false })).toBeTruthy()
   }
@@ -163,7 +159,9 @@ it("prompts guests to sign in without fetching connections", async () => {
   const fetchConnections = vi.fn()
   vi.stubGlobal("fetch", fetchConnections)
 
-  fireEvent.click(renderToolsTrigger(false))
+  const trigger = renderToolsTrigger(false)
+  expect(trigger.getAttribute("aria-description")).toBeNull()
+  fireEvent.click(trigger)
 
   expect(
     await screen.findByRole("button", { name: /Continue with Google/ })
@@ -172,12 +170,25 @@ it("prompts guests to sign in without fetching connections", async () => {
   expect(fetchConnections).not.toHaveBeenCalled()
 })
 
+it("reports web search on the closed Tools button only when available", async () => {
+  app.features = { ...noFeatures, hasWebSearch: true }
+  const trigger = renderToolsTrigger()
+  expect(trigger.getAttribute("aria-description")).toBe("Web search on")
+
+  fireEvent.click(trigger)
+  fireEvent.click(await screen.findByRole("switch", { name: "Web search" }))
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+  expect(trigger.getAttribute("aria-description")).toBe("Web search off")
+})
+
 it("offers only the tools this server has keys for", async () => {
   app.features = { ...noFeatures, hasImageGeneration: true }
   const fetchConnections = vi.fn()
   vi.stubGlobal("fetch", fetchConnections)
 
-  fireEvent.click(renderToolsTrigger())
+  const trigger = renderToolsTrigger()
+  expect(trigger.getAttribute("aria-description")).toBeNull()
+  fireEvent.click(trigger)
 
   expect(
     await screen.findByRole("switch", { name: "Image generation" })

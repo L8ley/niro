@@ -7,14 +7,16 @@ import { TooltipContent } from "@/components/ui/tooltip"
 import { useKeyShortcut } from "@/lib/hooks/use-key-shortcut"
 import { useModelCatalog } from "@/lib/model-store/provider"
 import { filterAndSortModels } from "@/lib/model-store/utils"
+import { STANDARD_TRANSITION_SECONDS } from "@/lib/motion"
 import { useUserPreferences } from "@/lib/user-preference-store/provider"
 import { cn } from "@/lib/utils"
 import { CaretDownIcon } from "@phosphor-icons/react"
 import { Popover, PopoverTrigger } from "@ui-sdk/react/popover"
 import { Select, SelectTrigger } from "@ui-sdk/react/select"
 import { Tooltip, TooltipTrigger } from "@ui-sdk/react/tooltip"
+import { AnimatePresence, m, useReducedMotion } from "motion/react"
 import { useSearchParams } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { MakerIcon } from "./maker-icon"
 import { ModelAccessDialog } from "./model-access-dialog"
 import { ModelList } from "./model-list"
@@ -54,6 +56,28 @@ export function ModelSelector({
     ? "Model unavailable"
     : "Select model"
 
+  const label = catalogMessage ?? selectedModel?.name ?? missingModelLabel
+  const shouldReduceMotion = useReducedMotion()
+  const transition = { duration: shouldReduceMotion ? 0 : 0.16 }
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const previousWidth = useRef<number>(null)
+
+  useLayoutEffect(() => {
+    const element = labelRef.current
+    if (!element || shouldReduceMotion) return
+
+    const start = previousWidth.current
+    const end = element.getBoundingClientRect().width
+    previousWidth.current = end
+    if (start === null || start === end) return
+
+    const animation = element.animate(
+      { width: [`${start}px`, `${end}px`] },
+      { duration: STANDARD_TRANSITION_SECONDS * 1000, easing: "ease-out" }
+    )
+    return () => animation.cancel()
+  }, [label, shouldReduceMotion])
+
   const button = (
     <Button
       variant="outline"
@@ -63,9 +87,37 @@ export function ModelSelector({
         className
       )}
     >
-      {selectedModel && <MakerIcon makerId={selectedModel.baseProviderId} />}
-      <span className="truncate">
-        {catalogMessage ?? selectedModel?.name ?? missingModelLabel}
+      {selectedModel && (
+        <span className="relative flex shrink-0">
+          <AnimatePresence initial={false} mode="popLayout">
+            <m.span
+              key={selectedModel.baseProviderId}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={transition}
+            >
+              <MakerIcon makerId={selectedModel.baseProviderId} />
+            </m.span>
+          </AnimatePresence>
+        </span>
+      )}
+      <span
+        ref={labelRef}
+        className="relative min-w-0 overflow-hidden text-left"
+      >
+        <AnimatePresence initial={false} mode="popLayout">
+          <m.span
+            key={label}
+            className="block truncate"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={transition}
+          >
+            {label}
+          </m.span>
+        </AnimatePresence>
       </span>
       <CaretDownIcon className="size-4 opacity-50" aria-hidden />
     </Button>
@@ -134,11 +186,6 @@ function SignedInPicker({
   const highlightedModel = listedModels.find(
     ({ id }) => id === highlightedModelId
   )
-  // Select doesn't report when a search removes the highlighted option.
-  if (highlightedModelId !== null && !highlightedModel) {
-    setHighlightedModelId(null)
-  }
-
   const requestedModelId = searchParams.get("requestedModel")
   const visibleModels = models.filter(({ id }) => !isModelHidden(id))
   const modelNeedingAccess = searchParams.has("settings")

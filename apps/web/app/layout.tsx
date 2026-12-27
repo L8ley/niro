@@ -2,9 +2,15 @@ import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { APP_DOMAIN, APP_NAME } from "@/lib/config"
+import { QUICK_FADE_SECONDS, STANDARD_TRANSITION_SECONDS } from "@/lib/motion"
 import { ThemeProvider } from "next-themes"
-import { Suspense } from "react"
+import { Suspense, type CSSProperties } from "react"
 import TermlyCMP from "./components/termly-cmp"
+
+const motionStyles: CSSProperties & Record<`--${string}`, string> = {
+  "--motion-quick": `${QUICK_FADE_SECONDS}s`,
+  "--motion-standard": `${STANDARD_TRANSITION_SECONDS}s`,
+}
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,6 +65,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
+        style={motionStyles}
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {isOfficialDeployment ? (

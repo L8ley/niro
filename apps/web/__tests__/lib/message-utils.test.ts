@@ -130,15 +130,22 @@ describe("isSourcePart", () => {
 describe("hasRenderableAssistantOutput", () => {
   it("waits through empty stream parts and detects renderable output", () => {
     expect(
-      hasRenderableAssistantOutput(createMessage([{ type: "text", text: "" }]))
+      hasRenderableAssistantOutput(
+        createMessage([{ type: "text", text: "" }]),
+        true
+      )
     ).toBe(false)
-    expect(hasRenderableAssistantOutput(createMessage([textPart]))).toBe(true)
-    expect(hasRenderableAssistantOutput(createMessage([reasoningPart]))).toBe(
+    expect(hasRenderableAssistantOutput(createMessage([textPart]), true)).toBe(
       true
     )
-    expect(hasRenderableAssistantOutput(createMessage([toolPart]))).toBe(true)
-    expect(hasRenderableAssistantOutput(createMessage([sourceUrlPart]))).toBe(
+    expect(
+      hasRenderableAssistantOutput(createMessage([reasoningPart]), true)
+    ).toBe(true)
+    expect(hasRenderableAssistantOutput(createMessage([toolPart]), true)).toBe(
       true
     )
+    expect(
+      hasRenderableAssistantOutput(createMessage([sourceUrlPart]), true)
+    ).toBe(true)
   })
 })

@@ -1,4 +1,4 @@
-import { getSources } from "@/app/components/chat/get-sources"
+import { getSources } from "@/lib/get-sources"
 import type { UIMessage } from "ai"
 import { expect, it } from "vitest"
 

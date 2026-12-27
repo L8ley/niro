@@ -1,5 +1,6 @@
 "use client"
 
+import { ChatTitle } from "@/app/components/chat/chat-title"
 import { ProjectList } from "@/app/components/layout/sidebar/sidebar-project"
 import {
   AlertDialogAction,
@@ -326,7 +327,7 @@ function HistorySearch({
               {filteredChats.map((chat) => (
                 <li
                   key={chat.id}
-                  className="group hover:bg-accent/70 focus-within:bg-accent/70 flex items-center rounded-xl transition-colors duration-150 motion-reduce:transition-none"
+                  className="group hover:bg-accent/70 focus-within:bg-accent/70 flex items-center rounded-xl transition-colors duration-(--motion-quick) motion-reduce:transition-none"
                 >
                   <HistoryChatLink
                     value={chat.id}
@@ -357,7 +358,7 @@ function HistorySearch({
                     />
                     <div className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">
-                        {chat.title || "Untitled chat"}
+                        <ChatTitle title={chat.title || "Untitled chat"} />
                       </span>
                       {chat.project_id && (
                         <span className="text-muted-foreground block truncate text-xs">

@@ -49,7 +49,7 @@ export function HistoryTrigger({
       trigger={
         <Button
           variant="ghost"
-          size="icon"
+          size={label ? null : "icon"}
           aria-label="Search history"
           className={cn(
             "bg-background text-muted-foreground hover:bg-muted hover:text-foreground pointer-events-auto rounded-full [&_svg:not([class*='size-'])]:size-5",

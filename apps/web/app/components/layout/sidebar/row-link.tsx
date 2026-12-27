@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 type RowLinkProps = {
   href: string
   name: string
+  children?: ReactNode
   icon?: ReactNode
   isCurrent: boolean
   onNavigate?: () => void
@@ -12,6 +13,7 @@ type RowLinkProps = {
 export function RowLink({
   href,
   name,
+  children,
   icon,
   isCurrent,
   onNavigate,
@@ -27,7 +29,7 @@ export function RowLink({
     >
       <span className="flex h-9 items-center gap-2 overflow-hidden mask-r-from-80% mask-r-to-85% px-2 whitespace-nowrap">
         {icon}
-        {name}
+        {children ?? name}
       </span>
     </Link>
   )

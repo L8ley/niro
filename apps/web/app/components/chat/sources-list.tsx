@@ -1,10 +1,10 @@
 "use client"
 
 import { SiteIcon } from "@/components/common/site-icon"
+import type { Source } from "@/lib/get-sources"
 import { formatUrl, getSiteName } from "@/lib/site-address"
 import { Collapsible, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { CollapseCaret, CollapsePanel } from "./collapse"
-import type { Source } from "./get-sources"
 import { addUTM } from "./utils"
 
 const PREVIEWED_ICONS = 3

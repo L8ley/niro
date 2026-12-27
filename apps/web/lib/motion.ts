@@ -1,0 +1,2 @@
+export const QUICK_FADE_SECONDS = 0.15
+export const STANDARD_TRANSITION_SECONDS = 0.18

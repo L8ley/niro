@@ -4,9 +4,9 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
 import { TooltipContent } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 import {
   ArrowClockwise,
-  Check,
   Copy,
   DotsThree,
   PencilSimple,
@@ -20,6 +20,49 @@ import {
 } from "@ui-sdk/react/menu"
 import { Tooltip, TooltipTrigger } from "@ui-sdk/react/tooltip"
 
+function CopyFeedback({
+  copied,
+  children,
+}: {
+  copied: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid place-items-center *:col-start-1 *:row-start-1",
+        !copied &&
+          "motion-safe:*:transition-[scale,opacity] motion-safe:*:duration-(--motion-quick) motion-safe:*:ease-out"
+      )}
+    >
+      <span className={copied ? "scale-90 opacity-0" : undefined}>
+        {children}
+      </span>
+      <svg
+        className={copied ? undefined : "scale-90 opacity-0"}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path
+          d="M4 12.5 9 17.5 20 6.5"
+          pathLength="1"
+          strokeDasharray="1"
+          className={
+            copied
+              ? "motion-safe:animate-[draw-check_var(--motion-quick)_ease-out]"
+              : undefined
+          }
+        />
+      </svg>
+    </span>
+  )
+}
+
 type MessageControlsProps = {
   modelLabel?: React.ReactNode
   copied?: boolean
@@ -31,7 +74,7 @@ type MessageControlsProps = {
 
 export function MessageControls({
   modelLabel,
-  copied,
+  copied = false,
   onCopy,
   onEdit,
   onDelete,
@@ -41,7 +84,7 @@ export function MessageControls({
     {
       label: "Copy text",
       hint: copied ? "Copied!" : undefined,
-      icon: copied ? Check : Copy,
+      icon: Copy,
       run: onCopy,
     },
     { label: "Edit", icon: PencilSimple, run: onEdit },
@@ -56,6 +99,11 @@ export function MessageControls({
 
   return (
     <>
+      {copied && (
+        <span role="status" className="sr-only">
+          Copied!
+        </span>
+      )}
       <Menu>
         <MenuTrigger
           aria-label="Message actions"
@@ -66,7 +114,9 @@ export function MessageControls({
               "text-muted-foreground size-10 rounded-full sm:[@media(hover:hover)]:hidden",
           })}
         >
-          <DotsThree aria-hidden weight="bold" />
+          <CopyFeedback copied={copied}>
+            <DotsThree weight="bold" />
+          </CopyFeedback>
         </MenuTrigger>
         <DropdownMenuContent align={onEdit ? "end" : "start"}>
           <MenuGroup>
@@ -104,7 +154,13 @@ export function MessageControls({
                   data-destructive={confirm ? "" : undefined}
                   data-agent-confirm={confirm}
                 >
-                  <Icon aria-hidden />
+                  {run === onCopy ? (
+                    <CopyFeedback copied={copied}>
+                      <Icon />
+                    </CopyFeedback>
+                  ) : (
+                    <Icon aria-hidden />
+                  )}
                 </Button>
               }
             />

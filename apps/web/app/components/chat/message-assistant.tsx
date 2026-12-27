@@ -1,4 +1,5 @@
 import { Markdown } from "@/components/common/markdown"
+import { getSources } from "@/lib/get-sources"
 import {
   getGeneratedImagesFromParts,
   getImageGenerationLimit,
@@ -9,7 +10,6 @@ import { useUserPreferences } from "@/lib/user-preference-store/provider"
 import type { UIMessage } from "ai"
 import { useRef } from "react"
 import { GeneratedImage, GeneratingImagePlaceholder } from "./generated-image"
-import { getSources } from "./get-sources"
 import { MessageControls } from "./message-controls"
 import { QuoteButton } from "./quote-button"
 import { Reasoning } from "./reasoning"

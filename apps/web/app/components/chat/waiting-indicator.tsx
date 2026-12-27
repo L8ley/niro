@@ -1,3 +1,4 @@
+import { useIsPresent } from "motion/react"
 import { useEffect, useState } from "react"
 import { Shimmer } from "./shimmer"
 
@@ -13,19 +14,21 @@ function formatElapsed(elapsedMs: number): string {
 }
 
 export function WaitingIndicator(): React.JSX.Element {
+  const isPresent = useIsPresent()
   const [elapsedMs, setElapsedMs] = useState(0)
 
   useEffect(() => {
+    if (!isPresent) return
     const startedAt = Date.now()
     const timer = setInterval(
       () => setElapsedMs(Date.now() - startedAt),
       TICK_MS
     )
     return () => clearInterval(timer)
-  }, [])
+  }, [isPresent])
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div aria-hidden={!isPresent} className="flex items-center gap-2.5">
       <div aria-hidden className="grid grid-cols-3 gap-[1.5px]">
         {PIXEL_DELAYS_MS.map((delay, index) => (
           <span

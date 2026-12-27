@@ -11,7 +11,7 @@ export function RoundButton({
       variant="outline"
       size="icon"
       className={cn(
-        "dark:bg-secondary dark:hover:bg-accent rounded-full bg-transparent shadow-none transition-colors duration-150 motion-reduce:transition-none dark:border-transparent",
+        "dark:bg-secondary dark:hover:bg-accent rounded-full bg-transparent shadow-none transition-colors duration-(--motion-quick) motion-reduce:transition-none dark:border-transparent",
         className
       )}
       {...props}

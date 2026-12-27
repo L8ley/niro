@@ -1,6 +1,6 @@
 import "@/__tests__/ui-sdk-setup"
 import { DialogPublish } from "@/app/components/layout/dialog-publish"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createAgent } from "@ui-sdk/react/agent"
 import { expect, it, vi } from "vitest"
 
@@ -47,18 +47,16 @@ it("requires confirmation, lets the owner revoke access and blocks private proje
   }))
   const agent = createAgent()
   const view = render(<DialogPublish />)
-  await act(async () => {
-    const dialog = agent
-      .snapshot()
-      .find(
-        (entry) => entry.component === "dialog" && entry.label === "Share chat"
-      )
-    if (!dialog) throw new Error("Missing share dialog")
-    const opened = await agent.act({
-      steps: [{ ref: dialog.ref, action: "setOpen", args: [true] }],
-    })
-    expect(opened.ok, opened.error?.message).toBe(true)
+  const dialog = agent
+    .snapshot()
+    .find(
+      (entry) => entry.component === "dialog" && entry.label === "Share chat"
+    )
+  if (!dialog) throw new Error("Missing share dialog")
+  const opened = await agent.act({
+    steps: [{ ref: dialog.ref, action: "setOpen", args: [true] }],
   })
+  expect(opened.ok, opened.error?.message).toBe(true)
   expect(await screen.findByText("Budget details")).toBeTruthy()
   expect(screen.queryByRole("textbox", { name: "Public link" })).toBeNull()
   fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))

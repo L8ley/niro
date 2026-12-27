@@ -128,7 +128,12 @@ describe("UI SDK controls", () => {
     render(<Preferences />)
     const components = agent
       .snapshot()
-      .filter((entry) => !entry.offPage && entry.component !== "more")
+      .filter(
+        (entry) =>
+          !entry.offPage &&
+          entry.component !== "more" &&
+          entry.component !== "closed"
+      )
     for (const component of components) expect(component.label).toBeTruthy()
     expect(components.map((component) => component.label)).toEqual(
       expect.arrayContaining([
@@ -149,28 +154,24 @@ describe("UI SDK controls", () => {
     if (!appearance)
       throw new Error("Appearance was missing from the agent's choices")
 
-    await act(async () => {
-      const result = await agent.act({
-        steps: [
-          { ref: "Display name", action: "setValue", args: ["Ada"] },
-          {
-            ref: "Instructions",
-            action: "setValue",
-            args: ["Use concise answers"],
-          },
-          { ref: "Memory", action: "setChecked", args: [true] },
-          { ref: "Preferences", action: "setValue", args: [appearance.value] },
-        ],
-      })
-      expect(result.ok, result.error?.message).toBe(true)
+    const result = await agent.act({
+      steps: [
+        { ref: "Display name", action: "setValue", args: ["Ada"] },
+        {
+          ref: "Instructions",
+          action: "setValue",
+          args: ["Use concise answers"],
+        },
+        { ref: "Memory", action: "setChecked", args: [true] },
+        { ref: "Preferences", action: "setValue", args: [appearance.value] },
+      ],
     })
+    expect(result.ok, result.error?.message).toBe(true)
 
-    await act(async () => {
-      const result = await agent.act({
-        steps: [{ ref: "Save profile", action: "press" }],
-      })
-      expect(result.ok, result.error?.message).toBe(true)
+    const saved = await agent.act({
+      steps: [{ ref: "Save profile", action: "press" }],
     })
+    expect(saved.ok, saved.error?.message).toBe(true)
 
     expect(screen.getByLabelText<HTMLInputElement>("Display name").value).toBe(
       "Ada"

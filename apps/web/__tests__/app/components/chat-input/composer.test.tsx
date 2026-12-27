@@ -81,18 +81,16 @@ describe("typing and sending", () => {
   it("lets an agent fill the draft that Enter sends", async () => {
     const { onSend } = renderComposer({ selectedModel })
 
-    await act(async () => {
-      const result = await agent.act({
-        steps: [
-          {
-            ref: "Message",
-            action: "setValue",
-            args: ["Summarize the conversation"],
-          },
-        ],
-      })
-      expect(result.ok, result.error?.message).toBe(true)
+    const result = await agent.act({
+      steps: [
+        {
+          ref: "Message",
+          action: "setValue",
+          args: ["Summarize the conversation"],
+        },
+      ],
     })
+    expect(result.ok, result.error?.message).toBe(true)
 
     expect(messageBox().value).toBe("Summarize the conversation")
     fireEvent.keyDown(messageBox(), { key: "Enter" })

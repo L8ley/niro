@@ -6,11 +6,13 @@ import {
   hasRenderableAssistantOutput,
 } from "@/lib/message-utils"
 import { useModelCatalog } from "@/lib/model-store/provider"
+import { QUICK_FADE_SECONDS } from "@/lib/motion"
 import { useProjects } from "@/lib/projects/use-projects"
+import { useUserPreferences } from "@/lib/user-preference-store/provider"
 import { cn } from "@/lib/utils"
 import { CaretDown, FolderIcon, PlusIcon } from "@phosphor-icons/react"
 import type { ChatStatus, UIMessage } from "ai"
-import { AnimatePresence, m } from "motion/react"
+import { AnimatePresence, m, useReducedMotion } from "motion/react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useStickToBottom } from "use-stick-to-bottom"
@@ -123,32 +125,30 @@ export function Conversation({
 }: ConversationProps): React.JSX.Element {
   const { scrollRef, contentRef, isAtBottom, scrollToBottom } =
     useStickToBottom({ initial: "instant", resize: "smooth" })
+  const { preferences } = useUserPreferences()
+  const shouldReduceMotion = useReducedMotion()
+  const fadeDuration = shouldReduceMotion ? 0 : QUICK_FADE_SECONDS
   const [initialCount] = useState(messages.length)
 
   useEffect(() => {
     if (status === "submitted") void scrollToBottom()
   }, [status, scrollToBottom])
 
+  const visibleMessages = messages.filter(
+    (message) =>
+      message.role === "user" ||
+      hasRenderableAssistantOutput(message, preferences.showToolInvocations)
+  )
   const lastMessage = messages.at(-1)
   const isGenerating = status === "submitted" || status === "streaming"
   const isWaiting =
     status === "submitted" ||
-    (status === "streaming" && !hasRenderableAssistantOutput(lastMessage))
+    (status === "streaming" && visibleMessages.at(-1)?.role !== "assistant")
   const isLive = isGenerating || messages.length > initialCount
-
-  const exchanges = groupIntoExchanges(
-    messages.filter(
-      (message) =>
-        message.role === "user" || hasRenderableAssistantOutput(message)
-    )
-  )
+  const exchanges = groupIntoExchanges(visibleMessages)
 
   return (
-    <m.div
-      className="relative flex min-h-0 w-full flex-1 flex-col"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-    >
+    <div className="relative flex min-h-0 w-full flex-1 flex-col">
       {projectId ? (
         <ProjectLink projectId={projectId} />
       ) : (
@@ -166,12 +166,13 @@ export function Conversation({
           >
             {exchanges.map((exchange, index) => {
               const isLastExchange = index === exchanges.length - 1
+              const isLiveExchange = isLastExchange && isLive
               return (
                 <div
                   key={exchange[0].id}
                   className={cn(
-                    isLastExchange &&
-                      isLive &&
+                    "relative",
+                    isLiveExchange &&
                       (projectId
                         ? "min-h-[calc(100cqh-1.5rem)]"
                         : "min-h-scroll-anchor")
@@ -184,7 +185,13 @@ export function Conversation({
                         key={message.id}
                         className={cn(
                           "group/message mx-auto w-full max-w-3xl px-6 pb-2",
-                          isLast && message.role === "assistant" && "pb-10"
+                          isLast && message.role === "assistant" && "pb-10",
+                          isLiveExchange &&
+                            message.role === "user" &&
+                            "motion-safe:transition-[translate,opacity] motion-safe:duration-(--motion-standard) motion-safe:ease-out motion-safe:starting:translate-y-1.5 motion-safe:starting:opacity-0",
+                          isLiveExchange &&
+                            message.role === "assistant" &&
+                            "motion-safe:transition-opacity motion-safe:duration-(--motion-quick) motion-safe:starting:opacity-0"
                         )}
                       >
                         <MessageRow
@@ -196,10 +203,24 @@ export function Conversation({
                       </div>
                     )
                   })}
-                  {isLastExchange && isWaiting && (
-                    <div className="mx-auto w-full max-w-3xl px-6 pb-2">
-                      <WaitingIndicator />
-                    </div>
+                  {isLastExchange && (
+                    <AnimatePresence mode="popLayout">
+                      {isWaiting && (
+                        <m.div
+                          key="waiting"
+                          className="pointer-events-none mx-auto w-full max-w-3xl px-6 pb-2"
+                          initial={shouldReduceMotion ? false : { opacity: 0 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -8 }}
+                          transition={{
+                            duration: fadeDuration,
+                            ease: [0.2, 0.9, 0.3, 1],
+                          }}
+                        >
+                          <WaitingIndicator />
+                        </m.div>
+                      )}
+                    </AnimatePresence>
                   )}
                 </div>
               )
@@ -214,7 +235,7 @@ export function Conversation({
                 initial={{ opacity: 0, y: 16, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 16, scale: 0.95 }}
-                transition={{ duration: 0.15 }}
+                transition={{ duration: fadeDuration }}
               >
                 <Button
                   variant="outline"
@@ -230,6 +251,6 @@ export function Conversation({
           </AnimatePresence>
         </div>
       </div>
-    </m.div>
+    </div>
   )
 }

@@ -99,6 +99,38 @@ async function failToTranscribe() {
   await screen.findByRole("button", { name: "Try again" })
 }
 
+it("releases the audio analyser as soon as recording stops", async () => {
+  const close = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      createAnalyser() {
+        return {
+          fftSize: 2048,
+          getFloatTimeDomainData: (samples: Float32Array) => samples.fill(0.2),
+        }
+      }
+
+      createMediaStreamSource(stream: MediaStream) {
+        expect(stream).toBe(recorder.stream)
+        return { connect: vi.fn() }
+      }
+
+      close = close
+    }
+  )
+  transcribe.mockResolvedValue(Response.json({ text: "water plants" }))
+  renderVoiceComposer()
+  const stop = await startRecording()
+  expect(getUserMedia).toHaveBeenCalledOnce()
+  expect(close).not.toHaveBeenCalled()
+  fireEvent.click(stop)
+  expect(close).toHaveBeenCalledOnce()
+  await waitFor(() =>
+    expect(messageBox().value).toBe("Remind me to water plants")
+  )
+})
+
 it("adds the transcription to the draft as it is when the text arrives", async () => {
   const response = Promise.withResolvers<Response>()
   transcribe.mockReturnValue(response.promise)

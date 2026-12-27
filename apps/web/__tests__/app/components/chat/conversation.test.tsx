@@ -237,25 +237,29 @@ describe("a reply", () => {
 
   it("copies the whole reply as written", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal(
-      "navigator",
-      Object.create(navigator, { clipboard: { value: { writeText } } })
-    )
-    show([reply("Some **bold** text")])
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } })
+    vi.useFakeTimers()
+    try {
+      show([reply("Some **bold** text")])
 
-    await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Copy text" }))
-    )
+      await act(async () =>
+        fireEvent.click(screen.getByRole("button", { name: "Copy text" }))
+      )
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith("Some **bold** text")
+      expect(writeText).toHaveBeenCalledExactlyOnceWith("Some **bold** text")
+      expect(screen.getByRole("status").textContent).toBe("Copied!")
+      act(() => vi.advanceTimersByTime(999))
+      expect(screen.getByRole("status").textContent).toBe("Copied!")
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.queryByText("Copied!")).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("says so when copying fails", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("Blocked"))
-    vi.stubGlobal(
-      "navigator",
-      Object.create(navigator, { clipboard: { value: { writeText } } })
-    )
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } })
     show([reply("Answer")])
 
     const button = screen.getByRole("button", { name: "Copy text" })
@@ -358,6 +362,73 @@ describe("reasoning", () => {
 })
 
 describe("tools", () => {
+  it("keeps waiting through hidden calls until a source appears", () => {
+    mocks.showToolInvocations = false
+    const question = user("Q")
+    const { rerender } = show([question], { status: "submitted" })
+    const timer = screen.getByRole("timer")
+    const stream = (parts: Parts) =>
+      rerender(view([question, reply(parts)], { status: "streaming" }))
+
+    stream([search("input-available")])
+    expect(screen.getByRole("timer")).toBe(timer)
+    expect(screen.queryByText("Searching the web")).toBeNull()
+    stream([search("input-available"), failedRead])
+    expect(screen.getByRole("timer")).toBe(timer)
+    stream([failedRead, search("output-available")])
+    expect(screen.queryByRole("timer")).toBeNull()
+    expect(screen.getByRole("button", { name: /^Sources/ })).toBeTruthy()
+  })
+
+  it("hands off to the answer after a hidden tool fails", () => {
+    mocks.showToolInvocations = false
+    const question = user("Q")
+    const { rerender } = show([question, reply([failedRead])], {
+      status: "streaming",
+    })
+    expect(screen.getByRole("timer")).toBeTruthy()
+
+    rerender(
+      view([question, reply([failedRead, { type: "text", text: "Answer" }])], {
+        status: "streaming",
+      })
+    )
+    expect(screen.queryByRole("timer")).toBeNull()
+    expect(screen.getByText("Answer")).toBeTruthy()
+  })
+
+  it("shows image generation progress even when tool activity is hidden", () => {
+    mocks.showToolInvocations = false
+    show(
+      [
+        user("Q"),
+        reply([
+          {
+            type: "tool-generateImage",
+            toolCallId: "image",
+            state: "input-available",
+            input: { prompt: "A watercolor" },
+          },
+        ]),
+      ],
+      { status: "streaming" }
+    )
+    expect(screen.queryByRole("timer")).toBeNull()
+    expect(
+      screen.getByRole("status", { name: "Generating image" })
+    ).toBeTruthy()
+  })
+
+  it("replaces the timer with a running search when tool activity is visible", () => {
+    show([user("Q"), reply([search("input-available")])], {
+      status: "streaming",
+    })
+    expect(screen.queryByRole("timer")).toBeNull()
+    expect(
+      screen.getByRole("button", { name: /Searching the web/ })
+    ).toBeTruthy()
+  })
+
   it("groups several calls, open while running and closed afterwards", async () => {
     const { rerender } = show([user("Q")], { status: "submitted" })
     rerender(
@@ -506,6 +577,20 @@ describe("quoting a reply", () => {
     select(screen.getByText("Worth asking about"), 2)
     expect(screen.queryByRole("button", { name: "Ask follow up" })).toBeNull()
   })
+})
+
+it("hands off the wait timer to the first visible output without restarting on later chunks", () => {
+  const question = user("Question")
+  const { rerender } = show([question], { status: "submitted" })
+  const timer = screen.getByRole("timer")
+  rerender(view([question, reply("   ")], { status: "streaming" }))
+  expect(screen.getByRole("timer")).toBe(timer)
+  rerender(view([question, reply("First")], { status: "streaming" }))
+  expect(screen.queryByRole("timer")).toBeNull()
+  const answer = screen.getByText("First")
+  rerender(view([question, reply("First words")], { status: "streaming" }))
+  expect(screen.getByText("First words")).toBe(answer)
+  expect(screen.queryByRole("timer")).toBeNull()
 })
 
 it("keeps earlier messages in place while a new exchange starts and ends", () => {
