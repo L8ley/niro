@@ -1,0 +1,14 @@
+# Settings for `supabase start` on your own computer. Hosted projects don't use this file.
+project_id = "niro"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false

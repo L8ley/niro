@@ -1,0 +1,56 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["**/.env.*"],
+  "globalPassThroughEnv": [
+    "NODE_ENV",
+    "CI",
+    "VERCEL",
+    "VERCEL_ENV",
+    "VERCEL_URL"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "env": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "ENCRYPTION_KEY",
+        "OPENROUTER_API_KEY",
+        "OPENAI_API_KEY",
+        "EXA_API_KEY",
+        "COMPOSIO_API_KEY",
+        "COMPOSIO_AUTH_CONFIG_GMAIL",
+        "COMPOSIO_AUTH_CONFIG_GOOGLECALENDAR",
+        "COMPOSIO_AUTH_CONFIG_GOOGLEDRIVE",
+        "COMPOSIO_AUTH_CONFIG_NOTION",
+        "COMPOSIO_AUTH_CONFIG_SLACK",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_ID",
+        "STRIPE_MANAGED_PAYMENTS",
+        "MEM0_API_KEY",
+        "NIRO_OFFICIAL"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "type-check": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "cache": false,
+      "persistent": true
+    },
+    "test:run": {
+      "dependsOn": ["^build"]
+    }
+  }
+}

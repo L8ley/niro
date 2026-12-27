@@ -1,0 +1,23 @@
+{
+  "name": "@niro/shared",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./database.types": "./src/database.types.ts",
+    "./models/types": "./src/models/types.ts",
+    "./models/config": "./src/models/config.ts",
+    "./config/limits": "./src/config/limits.ts",
+    "./uploads": "./src/uploads/index.ts"
+  },
+  "scripts": {
+    "lint": "echo 'no lint configured'",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

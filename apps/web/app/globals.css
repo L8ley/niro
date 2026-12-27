@@ -1,0 +1,274 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@source "../../../node_modules/streamdown/dist/*.js";
+@source "../../../node_modules/@streamdown/code/dist/*.js";
+
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --spacing-app-header: 56px;
+
+  @keyframes shimmer {
+    from {
+      background-position: 0% 0%;
+    }
+    to {
+      background-position: -200% 0%;
+    }
+  }
+
+  @keyframes pixel-on {
+    0%,
+    100% {
+      opacity: 0.15;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes gradient-shift {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+
+  /* 100cqh = the conversation scroller's real height (it is a size container),
+     so the anchor stays exact however tall the composer renders. */
+  --spacing-scroll-anchor: calc(100cqh - var(--spacing-app-header) - 2rem);
+}
+
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: oklch(0.21 0.006 285.885);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.705 0.015 286.067);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
+  --sidebar-border: oklch(0.92 0.004 286.32);
+
+  /* Niro gradient vars for LIGHT mode (higher contrast) */
+  --niro-gradient: linear-gradient(
+    120deg,
+    oklch(0.62 0.22 330) 0%,
+    oklch(0.55 0.15 270) 50%,
+    oklch(0.6 0.22 300) 100%
+  );
+  --niro-shadow: drop-shadow(0 1px 0.35rem oklch(0.5 0.18 300 / 0.45))
+    saturate(125%);
+}
+
+.dark {
+  /* Surfaces, darkest first */
+  --sidebar: oklch(19% 0 0);
+  --background: oklch(21.34% 0 0);
+  --card: oklch(21.34% 0 0);
+  --popover: oklch(26.45% 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --secondary: oklch(0.32 0 0);
+
+  /* Translucent white, so hovers and borders show up on every surface */
+  --accent: oklch(100% 0 0 / 10.2%);
+  --border: oklch(100% 0 0 / 8%);
+
+  /* Solid outlines */
+  --sidebar-border: oklch(0.274 0.006 286.033);
+  --input: oklch(0.35 0.006 286.033);
+  --ring: oklch(0.442 0.017 285.786);
+
+  /* Text, and the near-white primary fill */
+  --foreground: oklch(0.985 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+
+  /* The light theme's red, pinker and less saturated */
+  --destructive: oklch(0.6 0.18 15);
+
+  /* Niro gradient vars for DARK mode (softer luminance, neon) */
+  --niro-gradient: linear-gradient(
+    120deg,
+    oklch(0.78 0.17 330) 0%,
+    oklch(0.8 0.12 270) 50%,
+    oklch(0.82 0.15 300) 100%
+  );
+  --niro-shadow: drop-shadow(0 0 0.25rem oklch(0.9 0.12 300 / 0.5))
+    saturate(120%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Outside the layers so it wins over the typography plugin in code blocks. */
+code {
+  @apply font-mono;
+}
+
+@layer utilities {
+  .loading-pixel {
+    animation: pixel-on 650ms ease-in-out infinite;
+  }
+
+  .text-niro-glass {
+    background-image: var(--niro-gradient);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: var(--niro-shadow);
+    animation: gradient-shift 6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-pixel,
+  .text-niro-glass {
+    animation: none;
+  }
+}
+
+[data-streamdown="inline-code"] {
+  @apply bg-primary-foreground rounded-sm px-1 py-0 text-sm;
+}
+
+[data-streamdown="code-block"] {
+  @apply bg-card text-card-foreground my-0 gap-0 overflow-clip p-0;
+}
+
+[data-streamdown="code-block-header"] {
+  @apply h-9 px-4;
+}
+
+[data-streamdown="code-block-header"] > span {
+  @apply ml-0 py-1 pr-2;
+}
+
+[data-streamdown="code-block"]
+  > :has(> [data-streamdown="code-block-actions"]) {
+  top: 4rem;
+  margin-top: -2rem;
+}
+
+[data-streamdown="code-block-actions"] {
+  @apply border-0 bg-transparent px-1.5 py-0;
+  backdrop-filter: none;
+}
+
+[data-streamdown="code-block-copy-button"] {
+  @apply hover:bg-muted hover:text-muted-foreground inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs;
+}
+
+[data-streamdown="code-block-body"] {
+  @apply bg-background rounded-none border-0 p-4 text-[13px];
+}
+
+[data-streamdown="code-block-body"] > pre {
+  background: var(--color-background) !important;
+}
+
+[data-streamdown="table-wrapper"] {
+  @apply bg-card text-card-foreground my-0 w-full min-w-0 gap-0 overflow-clip rounded-xl p-0;
+}
+
+[data-streamdown="table-wrapper"] > :has(> button) {
+  @apply h-9 px-4;
+}
+
+[data-streamdown="table-wrapper"] > :has(> [data-streamdown="table"]) {
+  @apply rounded-none border-0;
+}
+
+[data-streamdown="table"] {
+  @apply my-0 table w-full overflow-visible;
+}
+
+[data-streamdown="table-header-cell"],
+[data-streamdown="table-cell"] {
+  @apply px-4;
+}
+
+@media (min-width: 64rem) {
+  [data-streamdown="code-block"]
+    > :has(> [data-streamdown="code-block-actions"]) {
+    top: 0;
+  }
+}
+
+.theme-transition::view-transition-old(root) {
+  animation: none;
+}
+.theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  clip-path: circle(0);
+}

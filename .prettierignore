@@ -1,0 +1,4 @@
+THIRD_PARTY_NOTICES.md
+apps/web/lib/models/catalog-baseline.json
+bun.lock
+packages/shared/src/database.types.ts
