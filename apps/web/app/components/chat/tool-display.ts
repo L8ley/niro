@@ -82,6 +82,9 @@ export function getToolDisplay(
     BUILT_IN_TOOLS.get(toolName) ?? getConnectorPresentation(toolName)
   if (!presentation) return null
   const { icon, activity } = presentation
-  const [running, done] = activity
+  const [running, done] =
+    toolName === "webSearch" && input?.mode === "deep"
+      ? ["Running a deep search", "Completed a deep search"]
+      : activity
   return { icon, running, done, detail: getToolDetail(input) }
 }

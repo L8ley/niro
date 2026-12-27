@@ -69,6 +69,9 @@ describe("generateImage tool", () => {
         { toolCallId: "image-1", messages: [] }
       )
     ).rejects.toThrow("Provider offline")
+    expect(vi.mocked(generateImage).mock.calls[0][0].model).toMatchObject({
+      modelId: "gpt-image-2.6-flare",
+    })
     expect(releaseDailyUsage).toHaveBeenCalledWith("user-1", "image", claimedAt)
   })
 
@@ -154,11 +157,16 @@ describe("generateImage tool", () => {
       {
         prompt: "A watercolor",
         size: "1024x1024",
+        model: "sunburst",
         sourceImageUrl: `${storageUrl}/public/chat-attachments/uploads/photo.png`,
       },
       { toolCallId: "image-1", messages: [] }
     )
 
+    expect(vi.mocked(generateImage).mock.calls[0][0]).toMatchObject({
+      model: { modelId: "gpt-image-2.6-sunburst" },
+      providerOptions: { openai: { quality: "medium", outputFormat: "webp" } },
+    })
     expect(vi.mocked(generateImage).mock.calls[0][0].prompt).toEqual({
       text: "A watercolor",
       images: [source],

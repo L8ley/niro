@@ -1,4 +1,4 @@
-import { SourcesList } from "@/app/components/chat/sources-list"
+import { AssistantAnswer } from "@/app/components/chat/sources-list"
 import { Markdown } from "@/components/common/markdown"
 import { NiroIcon } from "@/components/icons/niro"
 import { buttonVariants } from "@/components/ui/button"
@@ -73,8 +73,7 @@ export default function Article({
             const sources = getSources(parts ?? undefined)
             return (
               <div key={message.id} className="p-2">
-                <Markdown>{text}</Markdown>
-                {sources.length > 0 && <SourcesList sources={sources} />}
+                <AssistantAnswer sources={sources}>{text}</AssistantAnswer>
               </div>
             )
           })}

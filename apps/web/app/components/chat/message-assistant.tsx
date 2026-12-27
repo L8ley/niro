@@ -1,4 +1,3 @@
-import { Markdown } from "@/components/common/markdown"
 import { getSources } from "@/lib/get-sources"
 import {
   getGeneratedImagesFromParts,
@@ -13,7 +12,7 @@ import { GeneratedImage, GeneratingImagePlaceholder } from "./generated-image"
 import { MessageControls } from "./message-controls"
 import { QuoteButton } from "./quote-button"
 import { Reasoning } from "./reasoning"
-import { SourcesList } from "./sources-list"
+import { AssistantAnswer } from "./sources-list"
 import { ToolInvocation } from "./tool-invocation"
 import { UsageLimitNotice } from "./usage-limit-notice"
 import { useQuoteSelection } from "./use-quote-selection"
@@ -70,8 +69,9 @@ export function MessageAssistant({
         <GeneratingImagePlaceholder size={pendingImage.size} />
       )}
       {imageLimit && <UsageLimitNotice notice={imageLimit} />}
-      {hasText && <Markdown isStreaming={isStreaming}>{children}</Markdown>}
-      {sources.length > 0 && <SourcesList sources={sources} />}
+      <AssistantAnswer sources={sources} isStreaming={isStreaming}>
+        {children}
+      </AssistantAnswer>
       {hasText && !isStreaming && (
         <div className="flex items-center">
           <MessageControls

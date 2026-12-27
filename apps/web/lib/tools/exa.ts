@@ -1,122 +1,132 @@
+import { isWebAddress } from "@/lib/site-address"
 import { tool, type ToolSet } from "ai"
 import { z } from "zod"
 
-// Minimal Exa Search toolset
-// Docs: https://docs.exa.ai/reference/search, https://docs.exa.ai/reference/get-contents
-
 const EXA_API_URL = "https://api.exa.ai"
+const LIVE_PAGE_AGE_HOURS = 0
+const DEFAULT_RESULT_COUNT = 8
+const MAX_RESULT_COUNT = 25
+const DEFAULT_PAGE_CHARS = 8000
+const MAX_PAGE_CHARS = 200000
+const MAX_PAGE_COUNT = 10
 
-const getApiKey = () => {
-  const key = process.env.EXA_API_KEY
-  if (!key) {
-    throw new Error(
-      "Missing EXA_API_KEY. Add EXA_API_KEY to your environment to enable Exa tools."
-    )
+const fresh = z
+  .boolean()
+  .optional()
+  .describe(
+    "Request a live copy for time-sensitive facts such as current prices, availability or the latest release. Omit for stable facts."
+  )
+
+const webUrl = z.string().trim().refine(isWebAddress)
+const page = z.object({
+  url: webUrl,
+  title: z.string().nullish(),
+})
+
+const searchResponse = z.object({
+  results: z.array(
+    page.extend({
+      highlights: z.array(z.string()).nullish(),
+      publishedDate: z.string().nullish(),
+    })
+  ),
+})
+const contentsResponse = z.object({
+  results: z.array(page.extend({ text: z.string().nullish() })),
+})
+
+async function requestExa(
+  endpoint: "search" | "contents",
+  body: Record<string, unknown>,
+  signal?: AbortSignal
+): Promise<unknown> {
+  const apiKey = process.env.EXA_API_KEY
+  if (!apiKey) throw new Error("Missing EXA_API_KEY")
+  const response = await fetch(`${EXA_API_URL}/${endpoint}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (!response.ok) {
+    throw new Error(`Exa ${endpoint} failed: ${response.status}`)
   }
-  return key
+  return response.json()
 }
 
 const exaSearchTool = tool({
-  description:
-    "Search the web with Exa and return relevant results. Optionally include extracted text.",
+  description: "Search the web for sources and excerpts relevant to the query.",
   inputSchema: z.object({
-    query: z.string().min(3, "Query must be at least 3 characters"),
-    numResults: z
-      .number()
-      .int()
-      .min(1)
-      .max(25)
+    query: z.string().trim().min(3),
+    numResults: z.number().int().min(1).max(MAX_RESULT_COUNT).optional(),
+    mode: z
+      .enum(["auto", "deep"])
       .optional()
-      .describe("Number of results to return, up to 25"),
-    text: z
-      .boolean()
-      .default(true)
-      .describe("If true, Exa returns extracted text snippets"),
+      .describe(
+        "Use auto for ordinary lookups, including recent facts. Use deep only for multi-step research that requires comparing evidence across sources."
+      ),
+    fresh,
   }),
-  execute: async ({ query, numResults = 8, text }) => {
-    const apiKey = getApiKey()
-
-    const res = await fetch(`${EXA_API_URL}/search`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
+  execute: async (
+    { query, numResults = DEFAULT_RESULT_COUNT, mode = "auto", fresh },
+    { abortSignal }
+  ) => {
+    const response = await requestExa(
+      "search",
+      {
+        query,
+        type: mode,
+        numResults,
+        contents: {
+          highlights: true,
+          maxAgeHours: fresh ? LIVE_PAGE_AGE_HOURS : undefined,
+        },
       },
-      body: JSON.stringify({ query, text, numResults }),
-    })
+      abortSignal
+    )
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "")
-      throw new Error(`Exa search failed: ${res.status} ${errText}`)
-    }
-
-    const data = (await res.json()) as {
-      results?: Array<{
-        title?: string
-        url: string
-        summary?: string
-        text?: string
-        publishedDate?: string
-      }>
-    }
-
-    const items = (data.results || []).map((r) => ({
-      title: r.title || r.url,
-      url: r.url,
-      summary: r.summary || undefined,
-      snippet: r.text ? r.text.slice(0, 1200) : undefined,
-      publishedAt: r.publishedDate || undefined,
-    }))
-
-    return items
+    return searchResponse
+      .parse(response)
+      .results.map(({ url, title, highlights, publishedDate }) => ({
+        url,
+        title: title || url,
+        snippet: highlights?.join("\n"),
+        publishedAt: publishedDate ?? undefined,
+      }))
   },
 })
 
 const exaGetContentsTool = tool({
-  description:
-    "Fetch and extract the main text contents for one or more URLs using Exa.",
+  description: "Fetch the full text of specific web pages.",
   inputSchema: z.object({
-    urls: z.array(z.string().url()).min(1).max(10),
+    urls: z.array(webUrl).min(1).max(MAX_PAGE_COUNT),
     maxChars: z
       .number()
       .int()
       .positive()
-      .max(200000)
-      .default(8000)
-      .describe("Truncate extracted text to this many characters"),
+      .max(MAX_PAGE_CHARS)
+      .default(DEFAULT_PAGE_CHARS)
+      .describe("Maximum characters per page"),
+    fresh,
   }),
-  execute: async ({ urls, maxChars }) => {
-    const apiKey = getApiKey()
-
-    const res = await fetch(`${EXA_API_URL}/contents`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
+  execute: async ({ urls, maxChars, fresh }, { abortSignal }) => {
+    const response = await requestExa(
+      "contents",
+      {
+        urls,
+        text: { maxCharacters: maxChars },
+        maxAgeHours: fresh ? LIVE_PAGE_AGE_HOURS : undefined,
       },
-      body: JSON.stringify({ urls, text: true }),
-    })
+      abortSignal
+    )
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "")
-      throw new Error(`Exa get-contents failed: ${res.status} ${errText}`)
-    }
-
-    const data = (await res.json()) as {
-      results?: Array<{
-        url: string
-        title?: string
-        text?: string
-      }>
-    }
-
-    const items = (data.results || []).map((r) => ({
-      url: r.url,
-      title: r.title || r.url,
-      text: (r.text || "").slice(0, maxChars),
-    }))
-
-    return items
+    return contentsResponse
+      .parse(response)
+      .results.map(({ url, title, text }) => ({
+        url,
+        title: title || url,
+        text: text?.slice(0, maxChars),
+      }))
   },
 })
 

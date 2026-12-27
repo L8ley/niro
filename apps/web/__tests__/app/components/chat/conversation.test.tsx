@@ -523,6 +523,59 @@ describe("tools", () => {
     expect(screen.getByText("query:")).toBe(input)
   })
 
+  it("separates cited pages from other results using only links in the finished answer", async () => {
+    const parts: Parts = [
+      {
+        type: "source-url",
+        sourceId: "another",
+        url: "https://www.example.org/lisbon?year=2020",
+        title: "Older guide",
+      },
+      search("output-available"),
+      {
+        type: "text",
+        text: "See [Lisbon](https://www.example.org/lisbon#history). `[example](https://www.example.org/lisbon?year=2020)`",
+      },
+    ]
+    const { rerender } = show([user("Q"), reply(parts)], {
+      status: "streaming",
+    })
+    fireEvent.click(screen.getByRole("button", { name: /^Sources/ }))
+    rerender(view([user("Q"), reply(parts)]))
+    const cited = await screen.findByRole("list", { name: "Cited in answer" })
+    expect(
+      within(cited).getByRole("link", { name: "Lisbon guide" })
+    ).toBeTruthy()
+    const other = screen.getByRole("list", { name: "Other results" })
+    expect(
+      within(other).getByRole("link", { name: "Older guide" })
+    ).toBeTruthy()
+  })
+
+  it("distinguishes separate hash routes in citations", async () => {
+    show([
+      reply([
+        {
+          type: "source-url",
+          sourceId: "billing",
+          url: "https://example.org/docs/#/billing",
+          title: "Billing docs",
+        },
+        {
+          type: "source-url",
+          sourceId: "general",
+          url: "https://example.org/docs/#/general",
+          title: "General docs",
+        },
+        { type: "text", text: "[Billing](https://example.org/docs/#/billing)" },
+      ]),
+    ])
+    fireEvent.click(screen.getByRole("button", { name: /^Sources/ }))
+    const cited = await screen.findByRole("list", { name: "Cited in answer" })
+    expect(within(cited).getAllByRole("link")).toHaveLength(1)
+    expect(within(cited).getByText("Billing docs")).toBeTruthy()
+  })
+
   it("hides the calls but keeps their sources when the setting is off", async () => {
     mocks.showToolInvocations = false
     show([

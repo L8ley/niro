@@ -18,10 +18,6 @@ import {
 } from "ai"
 import { z } from "zod"
 
-// Inline image generation with OpenAI gpt-image-2.
-// Docs: https://developers.openai.com/api/docs/models/gpt-image-2
-const IMAGE_MODEL = "gpt-image-2"
-
 type ImageToolContext = {
   supabase: SupabaseClientType
   userId: string
@@ -38,6 +34,12 @@ export function getImageGenerationTool({
       description:
         "Generate an image from a text description, or edit an existing image. Use this whenever the user asks to create, draw, design, or illustrate an image. To edit or restyle an existing image, pass its URL as sourceImageUrl and describe the desired changes in the prompt.",
       inputSchema: z.object({
+        model: z
+          .enum(["flare", "sunburst"])
+          .optional()
+          .describe(
+            "Use Flare by default. Use Sunburst for dense text, precise layouts or intricate edits. Honor an explicit request for either model."
+          ),
         prompt: z
           .string()
           .min(3)
@@ -58,7 +60,7 @@ export function getImageGenerationTool({
             "URL of an existing image from this chat to edit (a user attachment or a previously generated image). Omit to create a new image."
           ),
       }),
-      execute: async ({ prompt, size, sourceImageUrl }) => {
+      execute: async ({ prompt, size, sourceImageUrl, model = "flare" }) => {
         let sourceImage: Uint8Array | undefined
         if (sourceImageUrl) {
           const { data: attachment, error } = await supabase
@@ -94,7 +96,7 @@ export function getImageGenerationTool({
         try {
           claimedAt = await consumeDailyUsage(userId, "image")
           const result = await generateImage({
-            model: openai.image(IMAGE_MODEL),
+            model: openai.image(`gpt-image-2.6-${model}`),
             prompt: sourceImage
               ? { text: prompt, images: [sourceImage] }
               : prompt,

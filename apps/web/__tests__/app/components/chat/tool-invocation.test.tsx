@@ -51,6 +51,11 @@ it.each(["unknownTool", "constructor", "webSearchLater"])(
   }
 )
 
+it("distinguishes deep research from a regular search", () => {
+  renderTool("webSearch", "input-available", { mode: "deep" })
+  expect(screen.getByText("Running a deep search")).toBeTruthy()
+})
+
 it("shows what a tool searched for", () => {
   renderTool("NOTION_SEARCH_NOTION_PAGE", "input-available", {
     query: " roadmap ",

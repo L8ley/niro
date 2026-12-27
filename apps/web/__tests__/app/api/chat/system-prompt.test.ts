@@ -14,6 +14,7 @@ describe("createSystemPrompt", () => {
 
     expect(prompt).toContain("You are Niro")
     expect(prompt).toContain("webSearch")
+    expect(prompt).toContain(new Date().toISOString().slice(0, 10))
     expect(prompt).not.toContain("connected services")
     expect(prompt).toContain("generateImage")
     expect(prompt).toContain("\n\nRemember the user's timezone.")
