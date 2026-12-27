@@ -25,6 +25,7 @@ import {
 } from "streamdown"
 
 const COPY_RESULT_SHOWN_MS = 2000
+const STREAM_PAUSE_MS = 350
 const REMARK_PLUGINS = [remarkGfm, remarkBreaks]
 const PLUGINS = { code }
 const LOOKS_LIKE_ADDRESS = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}([/:?#]\S*)?$/i
@@ -188,6 +189,15 @@ export function Markdown({
   isUserMessage = false,
   components = COMPONENTS,
 }: MarkdownProps): React.JSX.Element {
+  const [isPaused, setIsPaused] = useState(false)
+
+  useEffect(() => {
+    setIsPaused(false)
+    if (!isStreaming) return
+    const timer = setTimeout(() => setIsPaused(true), STREAM_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [children, isStreaming])
+
   return (
     <Streamdown
       className={cn(
@@ -206,7 +216,9 @@ export function Markdown({
       remend={{ linkMode: "text-only" }}
       plugins={PLUGINS}
       icons={TABLE_ICONS}
-      caret="block"
+      data-stream-cursor={
+        isStreaming ? (isPaused ? "paused" : "steady") : undefined
+      }
       isAnimating={isStreaming}
     >
       {children}

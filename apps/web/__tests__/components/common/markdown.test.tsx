@@ -4,7 +4,48 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+describe("response cursor", () => {
+  it("pulses only after a pause and stops as soon as the next text arrives", () => {
+    vi.useFakeTimers()
+    const { container, rerender } = render(
+      <Markdown isStreaming>Near</Markdown>
+    )
+    const cursor = () =>
+      container
+        .querySelector("[data-stream-cursor]")
+        ?.getAttribute("data-stream-cursor")
+
+    expect(cursor()).toBe("steady")
+    act(() => vi.advanceTimersByTime(300))
+    rerender(<Markdown isStreaming>Near the</Markdown>)
+    act(() => vi.advanceTimersByTime(349))
+    expect(cursor()).toBe("steady")
+    act(() => vi.advanceTimersByTime(1))
+    expect(cursor()).toBe("paused")
+    rerender(<Markdown isStreaming>Near the horizon</Markdown>)
+    expect(cursor()).toBe("steady")
+    rerender(<Markdown>Near the horizon</Markdown>)
+    act(() => vi.advanceTimersByTime(1000))
+    expect(cursor()).toBeUndefined()
+  })
+
+  it("removes the cursor when a paused response ends", () => {
+    vi.useFakeTimers()
+    const { container, rerender } = render(
+      <Markdown isStreaming>Done</Markdown>
+    )
+    act(() => vi.advanceTimersByTime(1000))
+    expect(
+      container.querySelector('[data-stream-cursor="paused"]')
+    ).toBeTruthy()
+    rerender(<Markdown>Done</Markdown>)
+    expect(container.querySelector("[data-stream-cursor]")).toBeNull()
+    expect(screen.getByText("Done")).toBeTruthy()
+  })
 })
 
 describe("links", () => {
@@ -55,11 +96,15 @@ describe("copying code", () => {
     stubClipboard(writeText)
     render(<Markdown>{"```ts\nconst a = 1\n```"}</Markdown>)
 
-    const button = await screen.findByText("Copy")
+    const button = await screen.findByRole("button", { name: "Copy Code" })
+    expect(button.textContent).toBe("Copy")
     await act(async () => fireEvent.click(button))
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith("const a = 1\n")
-    expect(screen.getByText(answer)).toBeTruthy()
+    expect(button.textContent).toBe(answer)
+    if (answer === "Copied") {
+      expect(screen.getByRole("status").textContent).toBe(answer)
+    }
   })
 })
 
